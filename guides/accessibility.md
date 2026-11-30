@@ -67,7 +67,9 @@ time picker, or the first control of the recurrence editor.
 * Escape closes it. The focus goes back to the field: to its first
   segment, or to its first button when it has no segments.
 * Done, a picked value and `Koyomi.Live.close/2` close it, and the focus
-  goes back to the field when it was in the popover.
+  goes back to the field when it was in the popover. After a tap (a touch
+  on a day, a time or Done), it goes to the field's button instead: a
+  segment would open the on-screen keyboard.
 * A press outside the popover and the field closes it, and leaves the
   focus where the press put it.
 
