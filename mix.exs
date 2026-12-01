@@ -1,7 +1,7 @@
 defmodule Koyomi.MixProject do
   use Mix.Project
 
-  @version "0.2.1"
+  @version "0.3.0"
   @source_url "https://github.com/hattoriai/koyomi"
 
   # KOYOMI_OLDEST=1 resolves the oldest Phoenix and LiveView that Koyomi
