@@ -69,6 +69,7 @@ export interface Config {
   relative?: boolean;
   select?: "date" | "range" | "dates";
   start?: string;
+  ends?: ("never" | "count" | "until")[];
 }
 
 /** The content of a day, from the LiveView (Koyomi.Live). */

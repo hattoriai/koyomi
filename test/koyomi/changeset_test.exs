@@ -140,6 +140,52 @@ defmodule Koyomi.ChangesetTest do
     end
   end
 
+  describe "validate_recurrence/3" do
+    defp repeat(text, opts) do
+      {%{}, %{repeat: Koyomi.Recurrence}}
+      |> cast(%{"repeat" => text}, [:repeat])
+      |> Koyomi.Changeset.validate_recurrence(:repeat, opts)
+    end
+
+    test "a rule without an end, when it must have one" do
+      changeset = repeat("FREQ=WEEKLY;BYDAY=MO", ends: [:count, :until])
+      assert errors(changeset) == %{repeat: {"must have an end", :no_end}}
+
+      # Only keys that a translate_error/1 can write into the message.
+      assert [repeat: {_message, [validation: :koyomi, kind: :no_end]}] = changeset.errors
+
+      assert repeat("FREQ=WEEKLY;BYDAY=MO;COUNT=10", ends: [:count, :until]).valid?
+      assert repeat("FREQ=WEEKLY;BYDAY=MO;UNTIL=20270601", ends: [:count, :until]).valid?
+    end
+
+    test "an end that is not allowed" do
+      assert errors(repeat("FREQ=DAILY;COUNT=3", ends: [:until])) ==
+               %{repeat: {"cannot end after a number of times", :count_end}}
+
+      assert errors(repeat("FREQ=DAILY;UNTIL=20270601", ends: [:never, :count])) ==
+               %{repeat: {"cannot end on a day", :until_end}}
+
+      assert repeat("FREQ=DAILY", ends: [:never]).valid?
+    end
+
+    test "every end, by default; no rule is left alone" do
+      assert repeat("FREQ=DAILY", []).valid?
+      assert repeat("FREQ=DAILY;COUNT=3", []).valid?
+      assert repeat("", ends: [:count]).valid?
+    end
+
+    test "a message of the app's" do
+      changeset = repeat("FREQ=DAILY", ends: [:until], message: "Choose when the repeat ends")
+      assert [repeat: {"Choose when the repeat ends", _keys}] = changeset.errors
+    end
+
+    test "a list of ends that is not one" do
+      assert_raise ArgumentError, ~r/`ends`/, fn -> repeat("FREQ=DAILY", ends: []) end
+      assert_raise ArgumentError, ~r/`ends`/, fn -> repeat("FREQ=DAILY", ends: [:forever]) end
+      assert_raise ArgumentError, ~r/`ends`/, fn -> repeat("FREQ=DAILY", ends: :count) end
+    end
+  end
+
   test "a message of the app's, by kind" do
     changeset =
       {%{}, %{due: :date}}

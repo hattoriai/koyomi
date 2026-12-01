@@ -214,4 +214,37 @@ defmodule Koyomi.ComponentsTest do
 
     assert {_node, %{"start" => "2027-03-15"}, nil} = picker(html, "rule_picker")
   end
+
+  test "the ends that a recurrence picker offers" do
+    assigns = %{}
+
+    # Every end by default, which the config leaves out.
+    html = rendered_to_string(~H|<Components.recurrence_picker name="rule" />|)
+    assert {_node, config, nil} = picker(html, "rule_picker")
+    refute Map.has_key?(config, "ends")
+
+    # In the order given: a new rule starts with the first.
+    html =
+      rendered_to_string(
+        ~H|<Components.recurrence_picker name="rule" ends={[:until, :count, :until]} />|
+      )
+
+    assert {_node, %{"ends" => ["until", "count"]}, nil} = picker(html, "rule_picker")
+
+    # A stored rule with an end that the list leaves out still shows as it is.
+    html =
+      rendered_to_string(
+        ~H|<Components.recurrence_picker name="rule" value="FREQ=DAILY" ends={[:count]} />|
+      )
+
+    assert {_node, %{"ends" => ["count"]}, "FREQ=DAILY"} = picker(html, "rule_picker")
+
+    assert_raise ArgumentError, ~r/`ends`/, fn ->
+      rendered_to_string(~H|<Components.recurrence_picker name="rule" ends={[]} />|)
+    end
+
+    assert_raise ArgumentError, ~r/`ends`/, fn ->
+      rendered_to_string(~H|<Components.recurrence_picker name="rule" ends={[:forever]} />|)
+    end
+  end
 end

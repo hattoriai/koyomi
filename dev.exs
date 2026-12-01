@@ -67,7 +67,11 @@ defmodule KoyomiDev.Event do
     field :starts_at, :utc_datetime
     field :local_at, :naive_datetime
     field :repeat, Koyomi.Recurrence
+    # A series needs a last day; this one was stored before it did.
+    field :series, Koyomi.Recurrence, default: %Koyomi.Recurrence{freq: :monthly}
   end
+
+  def series_ends, do: [:count, :until]
 
   def due_rules,
     do: Koyomi.Rules.new(min: {:today, -30}, max: {:today, 365}, disabled_weekdays: [7])
@@ -78,12 +82,13 @@ defmodule KoyomiDev.Event do
 
   def changeset(event \\ %__MODULE__{}, params, zone) do
     event
-    |> cast(params, [:due, :stay, :days, :month, :week, :year, :at, :local_at, :repeat])
+    |> cast(params, [:due, :stay, :days, :month, :week, :year, :at, :local_at, :repeat, :series])
     |> Koyomi.Changeset.cast_datetime(params, :starts_at, zone)
     |> Koyomi.Changeset.validate_date(:due, due_rules())
     |> Koyomi.Changeset.validate_range(:stay, stay_rules())
     |> Koyomi.Changeset.validate_dates(:days, days_rules())
     |> Koyomi.Changeset.validate_time(:at, time_rules())
+    |> Koyomi.Changeset.validate_recurrence(:series, ends: series_ends())
   end
 end
 
@@ -369,6 +374,10 @@ defmodule KoyomiDev.PickersLive do
 
           <label class="label" id="repeat-label">Repeat</label>
           <.recurrence_picker field={@form[:repeat]} label_id="repeat-label" locale={@locale} start={Date.utc_today()} />
+
+          <label class="label" id="series-label">Series (with an end)</label>
+          <.recurrence_picker field={@form[:series]} label_id="series-label" locale={@locale} start={Date.utc_today()} ends={Event.series_ends()} />
+          <.error field={@form[:series]} />
 
           <label class="label" id="calendar-label">Calendar outside the form</label>
           <.calendar id="outside" select="range" on_change="picked" locale={@locale} calendar={@calendar} week_numbers />

@@ -7,6 +7,18 @@ and Koyomi follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `ends` on the recurrence picker lists the ends that the person may
+  choose, from `:never`, `:count` and `:until`: `ends={[:count, :until]}`
+  leaves out "Never", for an app that needs a last day. A new rule starts
+  with the first end of the list (after 10 times, or on the day 90 days
+  after the start) instead of none, and a rule from the server with
+  another end still shows as it is. The default is all three, as before.
+  `Koyomi.Changeset.validate_recurrence/3` checks the same list on the
+  server, and `Koyomi.Recurrence.ends/1` tells how a rule ends. See the
+  Recurrence guide.
+
 ### Fixed
 
 - A day or a time picked by touch opened the on-screen keyboard: the

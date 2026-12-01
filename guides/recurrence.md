@@ -31,7 +31,8 @@ Wednesday"), or "Does not repeat". Its popover has:
   "On the last Friday" when the start is in the last week of its month).
 * Ends: never, after a number of times (10 at first), or on a day (90
   days after the start at first), picked on a calendar that opens below
-  the choices. The days before the start are disabled.
+  the choices. The days before the start are disabled. `ends` can leave
+  some of these out (see [The end](#the-end)).
 * The rule in a sentence, and the next five dates.
 
 A new weekly rule takes the weekday of the start. A monthly rule takes
@@ -41,6 +42,7 @@ as the rule leaves them out (see [The dates](#the-dates)).
 | Attribute | Default | Use |
 |---|---|---|
 | `start` | today | the first occurrence: a `Date`, `DateTime` or `NaiveDateTime`, of which the picker uses the day |
+| `ends` | `[:never, :count, :until]` | the ends that the person may choose; a new rule starts with the first |
 
 `start` is not posted: keep it in its own field, such as a date picker
 beside the recurrence picker. The picker reads it in each render, so a
@@ -54,6 +56,47 @@ string for "does not repeat". A rule from the server can have parts
 that the popover does not show (a `BYSETPOS`, several days of the
 month): the popover keeps them while the person changes the interval or
 the end, and the sentence and the dates follow the whole rule.
+
+## The end
+
+Some apps cannot keep a rule that never ends, such as one that makes
+the events of a series up front and needs its last day. `ends` lists
+the ends that the person may choose, from `:never`, `:count` and
+`:until`:
+
+```heex
+<.recurrence_picker field={@form[:repeat]} label_id="repeat-label" ends={[:count, :until]} />
+```
+
+* The choices that the list leaves out are not drawn.
+* A new rule (a frequency chosen) starts with the first end of the list:
+  after 10 times for `:count`, on the day 90 days after the start for
+  `:until`, or with no end for `:never`. The default list starts with
+  `:never`, so a new rule has no end, as without `ends`.
+* A rule from the server with an end that the list leaves out (a rule
+  stored without `COUNT` or `UNTIL`) still shows as it is, with its end
+  chosen: nothing changes until the person chooses another end, and
+  then the one left out is no longer offered.
+
+`ends` changes what the person can choose, not what the picker posts.
+Check the same list on the server with
+`Koyomi.Changeset.validate_recurrence/3`, so that the browser and the
+server agree:
+
+```elixir
+@repeat_ends [:count, :until]
+
+def changeset(event, attrs) do
+  event
+  |> cast(attrs, [:starts_on, :repeat])
+  |> Koyomi.Changeset.validate_recurrence(:repeat, ends: @repeat_ends)
+end
+```
+
+A rule whose end the list leaves out gets the error `:no_end` ("must
+have an end") for a rule without one, `:count_end` or `:until_end`
+otherwise. `Koyomi.Recurrence.ends/1` tells how a rule ends: `:never`,
+`:count` or `:until`.
 
 ## The Ecto type
 

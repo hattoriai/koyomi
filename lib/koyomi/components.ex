@@ -231,6 +231,13 @@ defmodule Koyomi.Components do
 
   It posts an RFC 5545 rule (`FREQ=WEEKLY;BYDAY=MO,WE`), or nothing for
   "does not repeat"; the `Koyomi.Recurrence` type casts it.
+
+  With `ends`, the person chooses only from those ends, and a new rule
+  starts with the first: `ends={[:count, :until]}` leaves out "Never", for
+  an app that needs a last day, and a new rule ends after 10 times. A
+  rule from the server with another end still shows as it is.
+  `Koyomi.Changeset.validate_recurrence/3` with the same `ends` checks it
+  on the server.
   """
   shared_attrs()
 
@@ -238,6 +245,11 @@ defmodule Koyomi.Components do
     default: nil,
     doc:
       "the first occurrence (a `Date` or a `DateTime`), for the days and the next dates; today by default"
+
+  attr :ends, :list,
+    default: [:never, :count, :until],
+    doc:
+      "the ends that the person may choose, from `:never`, `:count` and `:until`; a new rule starts with the first"
 
   def recurrence_picker(assigns) do
     assigns |> prepare(:recurrence) |> picker()
@@ -776,8 +788,18 @@ defmodule Koyomi.Components do
       "nights" => Map.get(assigns, :nights, false),
       "relative" => Map.get(assigns, :relative, false),
       "select" => Map.get(assigns, :select),
-      "start" => start(Map.get(assigns, :start), context.today)
+      "start" => start(Map.get(assigns, :start), context.today),
+      "ends" => assigns |> Map.get(:ends) |> ends()
     }
+  end
+
+  defp ends(nil), do: nil
+
+  defp ends(ends) do
+    case Recurrence.ends!(ends, "Koyomi.Components.recurrence_picker/1") do
+      [:never, :count, :until] -> nil
+      ends -> Enum.map(ends, &Atom.to_string/1)
+    end
   end
 
   defp atom_string(nil), do: nil

@@ -590,6 +590,43 @@ defmodule Koyomi.Recurrence do
     |> Enum.take_while(&(Date.compare(Expand.day_of(&1), to) != :gt))
   end
 
+  @typedoc """
+  How a rule ends: `:never` (no `COUNT` or `UNTIL`), `:count` (after a
+  number of occurrences) or `:until` (on a day).
+  """
+  @type ends :: :never | :count | :until
+
+  @ends [:never, :count, :until]
+
+  @doc """
+  How the rule ends: `:never`, `:count` or `:until`.
+
+  ## Examples
+
+      iex> Koyomi.Recurrence.ends(Koyomi.Recurrence.parse!("FREQ=DAILY"))
+      :never
+      iex> Koyomi.Recurrence.ends(Koyomi.Recurrence.parse!("FREQ=DAILY;COUNT=3"))
+      :count
+      iex> Koyomi.Recurrence.ends(Koyomi.Recurrence.parse!("FREQ=DAILY;UNTIL=20271231"))
+      :until
+
+  """
+  @spec ends(t()) :: ends()
+  def ends(%__MODULE__{count: count}) when not is_nil(count), do: :count
+  def ends(%__MODULE__{until: until}) when not is_nil(until), do: :until
+  def ends(%__MODULE__{}), do: :never
+
+  @doc false
+  @spec ends!(term(), String.t()) :: [ends(), ...]
+  def ends!(ends, caller) do
+    if is_list(ends) and ends != [] and Enum.all?(ends, &(&1 in @ends)) do
+      Enum.uniq(ends)
+    else
+      raise ArgumentError,
+            "#{caller}: `ends` must be a list of one or more of :never, :count and :until, got: #{inspect(ends)}"
+    end
+  end
+
   @doc """
   A sentence that describes the rule.
 
