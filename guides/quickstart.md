@@ -16,7 +16,7 @@ In `mix.exs`:
 ```elixir
 def deps do
   [
-    {:koyomi, "~> 0.2"}
+    {:koyomi, "~> 0.3"}
   ]
 end
 ```
