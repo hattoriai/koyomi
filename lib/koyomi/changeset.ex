@@ -31,7 +31,7 @@ defmodule Koyomi.Changeset do
   import Ecto.Changeset
 
   alias Ecto.Changeset
-  alias Koyomi.Rules
+  alias Koyomi.{Recurrence, Rules}
 
   @messages %{
     before_min: "must be on or after %{min}",
@@ -47,7 +47,10 @@ defmodule Koyomi.Changeset do
     time_after_max: "must be at or before %{max_time}",
     time_step: "must be in steps of %{count} minutes",
     gap: "does not exist in %{time_zone} (the clocks change)",
-    ambiguous: "happens twice in %{time_zone} (the clocks change)"
+    ambiguous: "happens twice in %{time_zone} (the clocks change)",
+    no_end: "must have an end",
+    count_end: "cannot end after a number of times",
+    until_end: "cannot end on a day"
   }
 
   @doc """
@@ -176,6 +179,59 @@ defmodule Koyomi.Changeset do
       _other -> :ok
     end)
   end
+
+  @doc """
+  Validates a `Koyomi.Recurrence` field: the rule must end in one of the
+  ways that `:ends` allows, as the recurrence picker with the same `ends`
+  offers them.
+
+  Give the picker and the changeset the same list, so that a rule the
+  person cannot make in the browser is refused on the server too:
+
+      <.recurrence_picker field={@form[:repeat]} ends={[:count, :until]} />
+
+      |> Koyomi.Changeset.validate_recurrence(:repeat, ends: [:count, :until])
+
+  The error's kind is the end that the rule has and the list leaves out:
+  `:no_end` for a rule without `COUNT` or `UNTIL`, `:count_end` or
+  `:until_end`. The keys have no list of the ends, so that a
+  `translate_error/1` that writes each key into the message can show it.
+
+  ## Options
+
+    * `:ends` - the ends allowed, from `:never`, `:count` and `:until`;
+      all three by default.
+    * `:message` - as for the other validations.
+
+  ## Examples
+
+      iex> types = %{repeat: Koyomi.Recurrence}
+      iex> changeset = Ecto.Changeset.cast({%{}, types}, %{"repeat" => "FREQ=WEEKLY"}, [:repeat])
+      iex> changeset = Koyomi.Changeset.validate_recurrence(changeset, :repeat, ends: [:count, :until])
+      iex> changeset.errors
+      [repeat: {"must have an end", [validation: :koyomi, kind: :no_end]}]
+
+  """
+  @spec validate_recurrence(Changeset.t(), atom(), keyword()) :: Changeset.t()
+  def validate_recurrence(%Changeset{} = changeset, field, opts \\ []) when is_atom(field) do
+    ends =
+      opts
+      |> Keyword.get(:ends, [:never, :count, :until])
+      |> Recurrence.ends!("Koyomi.Changeset.validate_recurrence/3")
+
+    validate(changeset, field, opts, fn
+      %Recurrence{} = rule ->
+        ending = Recurrence.ends(rule)
+        if ending in ends, do: :ok, else: {:error, {end_error(ending), []}}
+
+      _other ->
+        :ok
+    end)
+  end
+
+  defp end_error(:never), do: :no_end
+  defp end_error(:count), do: :count_end
+  defp end_error(:until), do: :until_end
 
   @doc """
   Casts a date and time that a person gave in a time zone into a

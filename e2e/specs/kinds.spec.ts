@@ -102,6 +102,32 @@ test.describe("the recurrence picker", () => {
     await expect.poll(async () => (await posted(page)).repeat).not.toBe(first);
   });
 
+  test("ends limited to a count or a day: a new rule starts with the first", async ({ page }) => {
+    const popover = await openPopover(page, "event_series_picker");
+    const ends = popover.locator("input[type=radio][name$=-ends]");
+    // The stored rule never ends: it shows as it is, with "Never" chosen.
+    await expect(popover.getByLabel("Repeat")).toHaveValue("monthly");
+    await expect(ends).toHaveCount(3);
+    await expect(popover.getByLabel("Never")).toBeChecked();
+    // A new rule ends after 10 times, and "Never" is no longer offered.
+    await popover.getByLabel("Repeat").selectOption("weekly");
+    await expect.poll(async () => (await posted(page)).series).toMatch(/^FREQ=WEEKLY;BYDAY=\w\w;COUNT=10$/);
+    await expect(ends).toHaveCount(2);
+    await expect(popover.getByLabel("Never")).toHaveCount(0);
+    await expect(popover.getByLabel("After")).toBeChecked();
+    const now = await today(page);
+    await popover.locator("input[type=radio][value=until]").check();
+    await expect.poll(async () => (await posted(page)).series).toMatch(new RegExp(`;UNTIL=${addDays(now, 90).replaceAll("-", "")}$`));
+    await expect(page.getByText("must have an end")).toHaveCount(0);
+  });
+
+  test("a stored rule without an end, when one is needed, gets the changeset's error", async ({ page }) => {
+    const popover = await openPopover(page, "event_series_picker");
+    await popover.getByLabel("Every").fill("2");
+    await expectPosted(page, "series", "FREQ=MONTHLY;INTERVAL=2");
+    await expect(page.getByText("must have an end")).toBeVisible();
+  });
+
   test("does not repeat", async ({ page }) => {
     const popover = await openPopover(page, "event_repeat_picker");
     await popover.getByLabel("Repeat").selectOption("daily");

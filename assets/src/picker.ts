@@ -435,6 +435,7 @@ export class Picker {
         cal: this.cal,
         week: this.week,
         rtl: rtl(config.locale),
+        ends: config.ends?.length ? config.ends : ["never", "count", "until"],
         onChange: (rule) => this.setRecurrence(rule, true),
       });
       panel.append(this.recurrence.root);

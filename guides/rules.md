@@ -134,6 +134,7 @@ day is disabled by a date, range or weekday rule.
 | `validate_dates/4` | `Koyomi.Dates`, `{:array, :date}` | each day, and the count |
 | `validate_time/4` | `:time` | `:min_time`, `:max_time`, `:step` |
 | `validate_datetime/4` | `:utc_datetime`, `:naive_datetime` and their `_usec` forms | the day, the time of day in the zone of the rules, the bounds as instants |
+| `validate_recurrence/3` | `Koyomi.Recurrence` | the end, against the `ends` of the picker (see [Recurrence](recurrence.md#the-end)) |
 | `cast_datetime/5` | `:utc_datetime`, `:naive_datetime` | casts a date and time without an offset as a wall clock time in a zone (see [Time zones](time_zones.md)) |
 
 A month or week field holds the first day of the month or the Monday of
@@ -164,6 +165,9 @@ of its message:
 | `:time_step` | must be in steps of %{count} minutes | `count`, `step` |
 | `:gap` | does not exist in %{time_zone} (the clocks change) | `time_zone` |
 | `:ambiguous` | happens twice in %{time_zone} (the clocks change) | `time_zone` |
+| `:no_end` | must have an end | |
+| `:count_end` | cannot end after a number of times | |
+| `:until_end` | cannot end on a day | |
 
 For example:
 

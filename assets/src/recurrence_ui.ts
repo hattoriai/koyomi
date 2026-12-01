@@ -22,8 +22,14 @@ export interface RecurrenceOptions {
   cal: CalendarSystem;
   week: WeekInfo;
   rtl: boolean;
+  ends: End[];
   onChange: (rule: string | null) => void;
 }
+
+export type End = "never" | "count" | "until";
+
+const DEFAULT_COUNT = 10;
+const DEFAULT_UNTIL_DAYS = 90;
 
 const UNITS: Record<Freq, string> = { daily: "unitDay", weekly: "unitWeek", monthly: "unitMonth", yearly: "unitYear" };
 
@@ -157,10 +163,13 @@ export class RecurrenceEditor {
     this.root.append(el("div", { class: "koyomi-row" }, el("label", { for: this.id("freq") }, words.t("repeat")), this.freq), this.details, this.summaryText, this.next);
   }
 
-  /** A new rule of a frequency, on the start's weekday or day. */
+  /** A new rule of a frequency, on the start's weekday or day, with the first end allowed. */
   private defaults(freq: Freq): Rule {
     const rule = emptyRule(freq);
     if (freq === "weekly") rule.byDay = [{ ordinal: null, weekday: weekday(this.options.start) }];
+    const end = this.options.ends[0] ?? "never";
+    if (end === "count") rule.count = DEFAULT_COUNT;
+    if (end === "until") rule.until = formatISO(this.options.start + DEFAULT_UNTIL_DAYS);
     return rule;
   }
 
@@ -195,7 +204,7 @@ export class RecurrenceEditor {
 
   /** The end date of the rule, or the default: 90 days after the start. */
   private untilDay(): Day {
-    return (this.rule?.until ? parseISO(this.rule.until.slice(0, 10)) : null) ?? this.options.start + 90;
+    return (this.rule?.until ? parseISO(this.rule.until.slice(0, 10)) : null) ?? this.options.start + DEFAULT_UNTIL_DAYS;
   }
 
   private toggleUntil(open: boolean): void {
@@ -282,8 +291,9 @@ export class RecurrenceEditor {
   private drawEnds(rule: Rule): void {
     const { words } = this.options;
     this.ends.replaceChildren();
-    const mode = rule.count !== null ? "count" : rule.until !== null ? "until" : "never";
-    const choice = (value: string, label: string, extra: HTMLElement | null, apply: () => void) => {
+    const mode: End = rule.count !== null ? "count" : rule.until !== null ? "until" : "never";
+    const choice = (value: End, label: string, extra: HTMLElement | null, apply: () => void) => {
+      if (value !== mode && !this.options.ends.includes(value)) return;
       const id = this.id(`ends-${value}`);
       const radio = el("input", { type: "radio", name: this.id("ends"), id, value, checked: mode === value ? "" : null });
       radio.addEventListener("change", () => {
@@ -298,11 +308,11 @@ export class RecurrenceEditor {
       rule.count = null;
       rule.until = null;
     });
-    this.count.value = String(rule.count ?? 10);
+    this.count.value = String(rule.count ?? DEFAULT_COUNT);
     this.count.disabled = mode !== "count";
-    choice("count", words.t("endsAfter"), el("span", { class: "koyomi-inline-group" }, this.count, el("span", {}, words.t(`occurrences${new Intl.PluralRules(this.options.locale).select(rule.count ?? 10) === "one" ? "One" : "Other"}`))), () => {
+    choice("count", words.t("endsAfter"), el("span", { class: "koyomi-inline-group" }, this.count, el("span", {}, words.t(`occurrences${new Intl.PluralRules(this.options.locale).select(rule.count ?? DEFAULT_COUNT) === "one" ? "One" : "Other"}`))), () => {
       rule.until = null;
-      rule.count = Number(this.count.value) || 10;
+      rule.count = Number(this.count.value) || DEFAULT_COUNT;
     });
     const untilDay = this.untilDay();
     this.until.textContent = this.options.cal.format(untilDay, "medium");
