@@ -5,7 +5,8 @@
 //
 // It closes on Escape, on a press outside it and the field, and when the
 // picker asks; it gives the focus back to the field when it closed from
-// inside. Tab stays in it while it is open.
+// inside: to the field's button when that was a touch (see `returnFocus`).
+// Tab stays in it while it is open.
 
 import { el } from "./dom";
 
@@ -17,8 +18,13 @@ export interface PopoverOptions {
   inside: () => HTMLElement[];
   label: string;
   onClose: (reason: "escape" | "outside" | "api") => void;
-  /** Gives the focus back to the field, when the popover closed from inside. */
-  returnFocus: () => void;
+  /**
+   * Gives the focus back to the field, when the popover closed from inside.
+   * `byTouch` says the last press in the popover was a touch (a tap on a
+   * day or a time): an editable segment focused then opens the on-screen
+   * keyboard.
+   */
+  returnFocus: (byTouch: boolean) => void;
   /** The element to focus when the popover opens. */
   initialFocus: () => HTMLElement | null;
 }
@@ -30,6 +36,7 @@ export class Popover {
   readonly body: HTMLElement;
   private backdrop: HTMLElement;
   private openState = false;
+  private pressedByTouch = false;
   private cleanup: (() => void)[] = [];
 
   constructor(private options: PopoverOptions) {
@@ -55,6 +62,7 @@ export class Popover {
   open(focus = true): void {
     if (this.openState) return;
     this.openState = true;
+    this.pressedByTouch = false;
     const sheet = window.matchMedia(NARROW).matches;
     this.root.classList.toggle("koyomi-sheet", sheet);
     this.backdrop.hidden = !sheet;
@@ -75,6 +83,7 @@ export class Popover {
       this.close("outside");
     };
     const onKey = (event: KeyboardEvent) => {
+      this.pressedByTouch = false;
       if (event.key === "Escape" && !event.defaultPrevented) {
         event.preventDefault();
         event.stopPropagation();
@@ -83,13 +92,18 @@ export class Popover {
         this.trapTab(event);
       }
     };
+    const onPress = (event: PointerEvent) => {
+      this.pressedByTouch = event.pointerType === "touch";
+    };
     const onMove = () => this.place();
     document.addEventListener("pointerdown", onPointer, true);
+    this.root.addEventListener("pointerdown", onPress);
     this.root.addEventListener("keydown", onKey);
     window.addEventListener("resize", onMove);
     window.addEventListener("scroll", onMove, true);
     this.cleanup = [
       () => document.removeEventListener("pointerdown", onPointer, true),
+      () => this.root.removeEventListener("pointerdown", onPress),
       () => this.root.removeEventListener("keydown", onKey),
       () => window.removeEventListener("resize", onMove),
       () => window.removeEventListener("scroll", onMove, true),
@@ -113,7 +127,7 @@ export class Popover {
     this.root.hidden = true;
     this.backdrop.hidden = true;
     this.options.onClose(reason);
-    if (hadFocus && reason !== "outside") this.options.returnFocus();
+    if (hadFocus && reason !== "outside") this.options.returnFocus(this.pressedByTouch);
   }
 
   /** Places the popover below the anchor, or above it when it does not fit below. */

@@ -7,6 +7,13 @@ and Koyomi follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A day or a time picked by touch opened the on-screen keyboard: the
+  popover gave the focus back to the field's first segment, which is
+  editable. After a tap the focus now goes to the field's button; after
+  a click or a key it still goes to the segments, to type in.
+
 ## [0.2.1] - 2026-10-25
 
 ### Added

@@ -494,7 +494,8 @@ export class Picker {
         inside: () => [this.control!],
         label: this.labelText || this.words.t("showCalendar"),
         onClose: () => this.onClosed(),
-        returnFocus: () => this.focus(),
+        // After a tap, the button: not a segment, which opens the keyboard.
+        returnFocus: (byTouch) => (byTouch ? this.trigger!.focus() : this.focus()),
         initialFocus: () => (this.kind === "time" ? this.timeList!.root : this.kind === "recurrence" ? this.recurrence!.firstFocus() : this.calendar?.root.querySelector<HTMLElement>("[data-stop]") ?? null),
       });
       this.popover.body.append(panel);
