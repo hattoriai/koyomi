@@ -57,7 +57,11 @@ test.describe("relative pickers in a filter bar", () => {
 
   test("a day picked in a relative date picker posts the day", async ({ page }) => {
     const popover = await openPopover(page, "filter_day__picker");
-    const day = addDays(await today(page), -3);
+    // A day in the month the calendar shows: yesterday, or tomorrow on the
+    // 1st (the calendar shows one month, so a day of the month before is
+    // not there).
+    const now = await today(page);
+    const day = addDays(now, now.endsWith("-01") ? 1 : -1);
     await dayButton(popover, day).first().click();
     await expectPosted(page, "day", day);
   });
