@@ -128,6 +128,10 @@ export class Picker {
     readonly root: HTMLElement,
     private transport: Transport | null,
   ) {
+    // The server's preview of the closed field goes first: the picker
+    // builds its control in its place, in the same task, so no frame shows
+    // neither of them.
+    this.root.querySelector(':scope > [data-part="preview"]')?.remove();
     this.root.classList.add("koyomi-ready");
     for (const input of this.nativeInputs()) {
       input.tabIndex = -1;

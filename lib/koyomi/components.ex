@@ -18,8 +18,11 @@ defmodule Koyomi.Components do
   `2027-03`, `2027-W11`, `14:30:00`), so the form's own `phx-change` and
   `phx-submit` events have it, and the Ecto types of the field cast it.
 
-  Before the hook mounts (and with JavaScript off), the picker is the
-  browser's own input of its kind, with the same name and value.
+  Before the hook mounts, a picker of segments (a date, a range, a month,
+  a week or a year) shows its closed field as the hook will draw it, in
+  the locales that the server knows; see "Before the hook mounts" in the
+  Forms guide. Else, and with JavaScript off, the picker is the browser's
+  own input of its kind, with the same name and value.
 
   ## The pickers
 
@@ -45,6 +48,7 @@ defmodule Koyomi.Components do
 
   import Koyomi.Components.Shared
 
+  alias Koyomi.Components.Preview
   alias Koyomi.{DateRange, Holidays, ISOWeek, Messages, Month, Presets, Recurrence, Rules}
   alias Phoenix.HTML.FormField
 
@@ -282,7 +286,14 @@ defmodule Koyomi.Components do
     ~H"""
     <div
       id={@id}
-      class={["koyomi", "koyomi-#{@kind_class}", @inline && "koyomi-inline", @class]}
+      class={[
+        "koyomi",
+        "koyomi-#{@kind_class}",
+        @inline && "koyomi-inline",
+        @disabled && "koyomi-is-disabled",
+        @readonly && "koyomi-is-readonly",
+        @class
+      ]}
       phx-hook="Koyomi"
       phx-update="ignore"
       data-config={@config}
@@ -290,6 +301,7 @@ defmodule Koyomi.Components do
       {@rest}
     >
       <.native_inputs {assigns} />
+      <Preview.preview :if={@preview} {@preview} />
     </div>
     """
   end
@@ -414,6 +426,7 @@ defmodule Koyomi.Components do
 
     assigns
     |> assign(:wire, JSON.encode!(wire))
+    |> assign(:preview, preview(kind, assigns, wire, locale, invalid))
     |> assign(
       :config,
       JSON.encode!(
@@ -430,6 +443,23 @@ defmodule Koyomi.Components do
       )
     )
     |> assign_native(kind, wire, rules)
+  end
+
+  # What the server's preview of the closed field draws, or nil when it
+  # cannot draw it as the hook does (Koyomi.Components.Preview).
+  defp preview(kind, assigns, wire, locale, invalid) do
+    if Preview.drawn?(kind, assigns, locale) do
+      %{
+        kind: kind,
+        wire: wire,
+        locale: locale,
+        words: Messages.for_locale(locale, assigns.messages),
+        clearable: clearable(assigns),
+        disabled: assigns.disabled,
+        readonly: assigns.readonly,
+        invalid: invalid
+      }
+    end
   end
 
   # The keys of a range's two days, as strings.

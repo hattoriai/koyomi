@@ -7,6 +7,21 @@ and Koyomi follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Before its hook mounts, a picker showed the browser's own inputs: a
+  date range showed two `<input type="date">` boxes, for the second until
+  the LiveView connected, and then one field. Now a date, a date range, a
+  month, a week and a year picker in the field have their look from the
+  first paint: the server's render has the closed field as the hook draws
+  it, inert and hidden from screen readers, and the hook builds the field
+  in its place, at the same size. The server draws it in the Gregorian
+  calendar and in the locales of its table (`en`, `pt`, `es`, `fr`, `de`,
+  `it`, `nl`, `ja`, `zh`, `ko` and their common regions); the other
+  pickers, and other locales, are their inputs until the hook mounts, as
+  before. With JavaScript off, each picker is still its inputs. See
+  "Before the hook mounts, and without JavaScript" in the Forms guide.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
