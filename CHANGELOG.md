@@ -7,6 +7,8 @@ and Koyomi follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-11
+
 ### Fixed
 
 - Before its hook mounts, a picker showed the browser's own inputs: a
