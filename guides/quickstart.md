@@ -260,8 +260,9 @@ To edit a booking, build the form from it (`Booking.changeset(booking,
 
 ## 7. Done
 
-Start the server and open the page. Before the hook mounts, and with
-JavaScript off, each picker is the browser's own input of its kind
+Start the server and open the page. Before the hook mounts, a date
+picker shows its closed field as the hook will draw it. With JavaScript
+off, each picker is the browser's own input of its kind
 (`<input type="date">`), with the same name and value, so the form still
 works.
 

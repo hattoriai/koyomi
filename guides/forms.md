@@ -104,9 +104,26 @@ segments name in `aria-describedby`. The changeset still decides: see the
 
 ## Before the hook mounts, and without JavaScript
 
-Until the hook mounts, the inputs of a picker are the browser's own
-inputs of its kind, with the same name and value, and the `min`, `max`
-and `step` of the rules:
+A date, a date range, a month, a week and a year picker in the field
+have their look from the page's first paint. The server's render has the
+closed field as the hook draws it: the segments with the value or the
+placeholders (`dd/mm/yyyy`), the dash of a range, the clear button and
+the calendar button. This preview is only a picture: it is inert and
+hidden from screen readers. The hook takes it away as it builds the field
+in its place, at the same size, so nothing on the page moves.
+
+The server draws it where it knows the field exactly: in the Gregorian
+calendar, and in a locale of its table (`en`, `pt`, `es`, `fr`, `de`,
+`it`, `nl`, `ja`, `zh` and `ko`, alone and with their common regions, as
+`en-GB` or `pt-BR`). The order of the segments of another locale comes
+from the browser, so another locale or calendar, a picker with a time,
+several days, a recurrence, a relative picker and an inline calendar have
+no preview. The preview draws Koyomi's own icons: with `setIcons`, the
+app's icons come as the hook mounts.
+
+Without a preview, and with JavaScript off, the inputs of a picker are
+the browser's own inputs of its kind, with the same name and value, and
+the `min`, `max` and `step` of the rules:
 
 | Picker | Before the hook |
 |---|---|
