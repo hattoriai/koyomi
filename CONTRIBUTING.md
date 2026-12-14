@@ -3,8 +3,7 @@
 Thank you for helping. This page says what to open (an issue, a pull
 request, or a security report), what a pull request needs, and what the
 maintainers keep for themselves. How to build the bundle, run the
-development server and run the tests is in the README, under
-[Development](README.md#development).
+development server and run the tests is under [Development](#development).
 
 ## Questions, bugs and ideas
 
@@ -42,6 +41,60 @@ pull request that is not merged.
 
 A pull request with an issue says so: `Fixes #123` or `Closes #123`.
 
+## Development
+
+The picker source is TypeScript in `assets/`. The built files in
+`priv/static` are not in the repository; the Hex package has them.
+
+```sh
+mix deps.get
+mix koyomi.build    # npm ci in assets/ when necessary, then esbuild
+mix dev             # the development server on http://localhost:4099
+```
+
+`mix koyomi.build` runs in the `:dev` environment and needs `npm`. It
+empties `priv/static` and writes the four files of the package:
+`koyomi.esm.js`, `koyomi.cjs.js`, `koyomi.css` and `koyomi-sumi.css`.
+
+`mix dev` runs `dev.exs`: a Phoenix endpoint with every picker in a form
+(`/`), day content from a fake availability service, slow and async
+(`/days`), the calendar systems of the world (`/calendars`), a page
+without LiveView (`/plain`), and the Sumi theme at `/?theme=sumi` (and
+`&dark=1`), or on one of Sumi's seven themes at `?sumi=smoke`. Every
+page takes `locale`, `calendar` and `zone` query params. Set `PORT` for
+another port. An esbuild watcher rebuilds the bundle, and the page
+reloads.
+
+The tests:
+
+```sh
+mix test                   # the ExUnit suite
+mix test --include build   # also mix koyomi.build and mix hex.build
+mix test.js                # the unit tests of the TypeScript modules
+mix test.e2e               # the Playwright browser tests
+mix precommit              # compile, format, credo --strict and test
+mix dialyzer
+```
+
+`mix test.js` runs the tests of the pure modules in `assets/test/` (the
+date arithmetic, the locales and calendars, the words parser and the
+recurrence rules) with Node's test runner. `test/fixtures/recurrence.json`
+holds the recurrence rules to the same results in Elixir and in
+TypeScript.
+
+The browser tests in `e2e/` use Playwright, in Chromium, Firefox and
+WebKit (the engine of Safari). Install the browsers once:
+
+```sh
+cd e2e && npm ci && npx playwright install chromium firefox webkit
+```
+
+`mix test.e2e` runs every spec in the three browsers, and `E2E_BROWSERS`
+picks some of them. It runs `npm ci` in `e2e/` when `e2e/node_modules`
+is missing, builds the bundle, and starts its own development server,
+without watchers, on port 4098 (set `E2E_PORT` for another port). A
+`mix dev` on port 4099 can keep running.
+
 ## A pull request
 
 - **One change.** A fix, the guide for an unrelated case and a README
@@ -68,7 +121,7 @@ A pull request with an issue says so: `Fixes #123` or `Closes #123`.
   ```
 
   The package compiles against the four files of the bundle in
-  `priv/static`: run `mix koyomi.build` once first, as the README says.
+  `priv/static`: run `mix koyomi.build` once first (see Development).
   `mix precommit` runs most of the checks at once (it formats instead of
   checking the format). CI also runs the tests with the oldest Elixir,
   Phoenix and LiveView that Koyomi supports.
@@ -89,7 +142,10 @@ The pull request template has these as a checklist.
 
 - **Releases.** The version in `mix.exs` and `package.json`, the release
   headings of the changelog and the tags are changed by the maintainers,
-  at a release.
+  at a release. `mix release` (an alias that replaces Mix's `release`
+  task) builds the bundle, checks that `priv/static` holds only the four
+  bundle files (`mix koyomi.release_check`), publishes to Hex, and tags
+  and pushes `v<version>`.
 
 ## Style
 
