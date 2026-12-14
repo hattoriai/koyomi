@@ -7,7 +7,7 @@ and Koyomi follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.3.1] - 2026-12-11
+## [0.3.1] - 2026-12-14
 
 ### Fixed
 
@@ -23,6 +23,16 @@ and Koyomi follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   pickers, and other locales, are their inputs until the hook mounts, as
   before. With JavaScript off, each picker is still its inputs. See
   "Before the hook mounts, and without JavaScript" in the Forms guide.
+
+### Security
+
+- Koyomi's own dependencies in development and test are now phoenix
+  1.8.18 and phoenix_live_view 1.2.16, for EEF-CVE-2026-121807 (memory
+  use when phoenix decodes socket messages) and EEF-CVE-2026-144442
+  (cross-site scripting through the tag name of `dynamic_tag/1`). The
+  package does not include its lock, so update these in your app: run
+  `mix deps.update phoenix phoenix_live_view`. Koyomi gives
+  `dynamic_tag/1` only its own icon tag names, never user input.
 
 ## [0.3.0] - 2026-12-01
 
